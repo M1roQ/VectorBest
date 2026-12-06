@@ -15,7 +15,6 @@ else:
     from ocr import recognize_fields
 
 BARCODE_FAMILIES = {"stop_barcode"}
-OCR_FAMILIES = {"stop_barcode"}
 
 
 PROJ = Path(__file__).resolve().parents[1]
@@ -46,6 +45,40 @@ def classification_image(path):
         ),
     )
     return canvas
+
+
+def build_verdict(output):
+    reasons = []
+    anomaly = output.get("anomaly")
+    if anomaly is None or anomaly.get("status") != "checked":
+        reasons.append("anomaly_not_checked")
+    ocr = output.get("ocr")
+    if ocr is None:
+        reasons.append("ocr_not_run")
+    elif ocr["status"] != "ocr_completed":
+        for name, item in ocr["fields"].items():
+            bad_status = item["status"] not in ("name_matched", "format_matched")
+            if bad_status or item.get("geometry_status") == "requires_review":
+                reasons.append(f"ocr_{name}_{item.get('reason') or item['status']}")
+
+    if output.get("predicted_family") in BARCODE_FAMILIES:
+        barcode = output.get("barcode")
+        if barcode is None:
+            reasons.append("barcode_not_run")
+        elif barcode["status"] != "barcode_decoded":
+            reasons.append(f"barcode_{barcode.get('reason') or barcode['status']}")
+        elif not all(b["valid"] and b["is_expected_format"] for b in barcode["barcodes"]):
+            reasons.append("barcode_invalid_or_unexpected_format")
+        elif barcode.get("warnings"):
+            reasons.append("barcode_warnings")
+
+    if anomaly is not None and anomaly.get("pred_bad") == 1:
+        verdict = "defect"
+    elif reasons:
+        verdict = "review"
+    else:
+        verdict = "ok"
+    return {"verdict": verdict, "reasons": reasons}
 
 
 class CropPipeline:
@@ -91,8 +124,7 @@ class CropPipeline:
         if family in BARCODE_FAMILIES:
             output["barcode"] = decode_barcode(image_path)
 
-        if family in OCR_FAMILIES:
-            output["ocr"] = recognize_fields(image_path, family)
+        output["ocr"] = recognize_fields(image_path, family)
 
         if family not in SUPPORTED:
             output["status"] = "anomaly_not_checked"
@@ -100,6 +132,7 @@ class CropPipeline:
                 "stop_12": "no_padim_model_in_current_experiments",
                 "tmb_35": "no_calibrated_threshold_in_current_summary",
             }.get(family, "unsupported_family")
+            output["verdict"] = build_verdict(output)
             return output
 
         if family not in self.checkers:
@@ -111,6 +144,7 @@ class CropPipeline:
 
         output["anomaly"] = self.checkers[family].predict(image_path)
         output["status"] = "anomaly_checked"
+        output["verdict"] = build_verdict(output)
         return output
 
 

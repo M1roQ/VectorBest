@@ -37,6 +37,11 @@ class FramePipeline:
             if crop["status"] != "candidates":
                 item["inspection_status"] = "review_required"
                 item["inspection_reason"] = crop["reason"]
+                skipped = crop["reason"] == "touches_edge"
+                item["verdict"] = {
+                    "verdict": "skipped" if skipped else "review",
+                    "reasons": [crop["reason"]],
+                }
             else:
                 if self.crop_pipeline is None:
                     self.crop_pipeline = CropPipeline(
@@ -49,14 +54,24 @@ class FramePipeline:
                 )
                 item["inspection"] = inspection
                 item["inspection_status"] = inspection["status"]
+                item["verdict"] = inspection["verdict"]
 
             labels.append(item)
+
+        order = {"ok": 0, "review": 1, "defect": 2}
+        verdicts = [
+            item["verdict"]["verdict"]
+            for item in labels
+            if item["verdict"]["verdict"] != "skipped"
+        ]
+        frame_verdict = max(verdicts, key=order.get, default="review")
 
         output = {
             "image": detection["image"],
             "seed": self.seed,
             "detection": detection,
             "labels": labels,
+            "verdict": frame_verdict,
         }
 
         (output_dir / "frame_pipeline.json").write_text(
