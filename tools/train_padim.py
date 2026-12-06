@@ -1,10 +1,10 @@
-import csv
+﻿import csv
 from pathlib import Path
 from anomalib.data import Folder, PredictDataset
 from anomalib.models import Padim
 from anomalib.engine import Engine
 
-ROOT = Path("E:/VectorBestData")
+ROOT = Path(__file__).resolve().parents[1] / "padim"
 DATA = ROOT / "padim_tmb_15"
 
 dm = Folder(
