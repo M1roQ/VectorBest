@@ -7,7 +7,9 @@ venv/
 
 # Данные и модели
 datasets/
-models/
+models/*
+!models/README.md
+!models/MANIFEST.txt
 runs/
 results/
 outputs/
