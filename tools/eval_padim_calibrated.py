@@ -9,11 +9,13 @@ PROJ = Path(__file__).resolve().parents[1]
 SRC = PROJ / "datasets" / "label_families_v1"
 RESULTS = PROJ / "results" / "padim"
 EXT = {".png", ".jpg", ".jpeg", ".bmp"}
-FAMILIES = ("fsb_t25", "stop_barcode", "tmb_15")
+FAMILIES = ("fsb_t25", "stop_barcode", "tmb_15", "tmb_35")
 
 
-def image_names(folder):
+def image_names(folder, required=True):
     if not folder.is_dir():
+        if not required:
+            return set()
         raise FileNotFoundError(f"Нет папки: {folder}")
 
     return {
@@ -40,7 +42,7 @@ def main():
             "valid_good": image_names(SRC / "valid" / family),
             "test_good": image_names(SRC / "test" / family),
             "test_bad": image_names(
-                SRC / "test" / family / "bad"
+                SRC / "test" / family / "bad", required=False
             ),
         }
 

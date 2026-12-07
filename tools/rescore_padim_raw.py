@@ -30,7 +30,7 @@ def main():
     )
     parser.add_argument(
         "family",
-        choices=["fsb_t25", "stop_barcode", "tmb_15"],
+        choices=["fsb_t25", "stop_barcode", "tmb_15", "tmb_35"],
     )
     args = parser.parse_args()
 
@@ -49,14 +49,14 @@ def main():
     images = [
         (kind, path)
         for kind in ("good", "bad")
+        if (data / kind).is_dir()
         for path in read_images(data / kind)
     ]
 
     kinds = [kind for kind, _ in images]
-    if "good" not in kinds or "bad" not in kinds:
-        raise RuntimeError(
-            "Для AUROC нужны и good, и bad изображения."
-        )
+    if "good" not in kinds:
+        raise RuntimeError("Нет good изображений.")
+    has_bad = "bad" in kinds
 
     checkpoints = {}
     for seed in (1, 2, 3):
@@ -144,9 +144,10 @@ def main():
         y = [int(row["kind"] == "bad") for row in rows]
         raw_scores = [row["raw_score"] for row in rows]
 
-        raw_auc = roc_auc_score(y, raw_scores)
-        saved_auc = roc_auc_score(
-            y, [old_scores[key] for key in keys]
+        raw_auc = roc_auc_score(y, raw_scores) if has_bad else float("nan")
+        saved_auc = (
+            roc_auc_score(y, [old_scores[key] for key in keys])
+            if has_bad else float("nan")
         )
 
         output = results / f"scores_raw_eval_seed{seed}.csv"
