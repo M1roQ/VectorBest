@@ -1,0 +1,23 @@
+﻿pipeline:
+  seed: 1
+  device: null            # cpu, cuda или null (авто)
+detector:
+  weights: models/label_detector_v2.pt
+  conf_threshold: 0.5
+  imgsz: 640
+classifier:
+  weights: models/family_classifier_v1-2.pt
+anomaly:
+  summary: models/padim/thresholds.csv
+  checkpoints_dir: models/padim
+display:
+  max_side: 1600          # большая сторона аннотированного кадра
+  allowed_extensions: [".jpg", ".jpeg", ".png", ".bmp", ".webp"]
+paths:
+  outputs_dir: outputs
+  db_path: outputs/history.sqlite
+history:
+  keep_images: true       # false: исходник и кропы удаляются, остаётся annotated.jpg
+server:
+  host: 127.0.0.1
+  port: 8000
