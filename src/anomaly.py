@@ -13,11 +13,11 @@ from anomalib.models import Padim
 
 PROJ = Path(__file__).resolve().parents[1]
 SUMMARY = PROJ / "results/padim/summary_calibrated_corrected.csv"
-SUPPORTED = {"fsb_t25", "stop_barcode", "tmb_15"}
+SUPPORTED = {"fsb_t25", "stop_barcode", "tmb_15", "tmb_35"}
 
 
 class AnomalyChecker:
-    def __init__(self, family, seed, device=None):
+    def __init__(self, family, seed, device=None, summary=None, checkpoints_dir=None):
         if family not in SUPPORTED:
             raise ValueError(
                 f"Нет настроенной проверки для семейства: {family}"
@@ -31,7 +31,8 @@ class AnomalyChecker:
             device or ("cuda" if torch.cuda.is_available() else "cpu")
         )
 
-        with SUMMARY.open(newline="", encoding="utf-8-sig") as f:
+        summary_path = Path(summary) if summary else SUMMARY
+        with summary_path.open(newline="", encoding="utf-8-sig") as f:
             matches = [
                 row
                 for row in csv.DictReader(f)
@@ -48,12 +49,17 @@ class AnomalyChecker:
         if not math.isfinite(self.threshold):
             raise RuntimeError("Некорректный порог")
 
-        self.checkpoint = (
-            PROJ / "results/padim" / family
-            / f"anomalib_seed{seed}"
-            / "Padim" / family / "v0"
-            / "weights/lightning/model.ckpt"
-        )
+        self.validated = int(matches[0].get("n_test_bad") or 0) > 0
+
+        if checkpoints_dir:
+            self.checkpoint = Path(checkpoints_dir) / f"{family}_seed{seed}.ckpt"
+        else:
+            self.checkpoint = (
+                PROJ / "results/padim" / family
+                / f"anomalib_seed{seed}"
+                / "Padim" / family / "v0"
+                / "weights/lightning/model.ckpt"
+            )
         if not self.checkpoint.is_file():
             raise FileNotFoundError(self.checkpoint)
 
@@ -95,6 +101,7 @@ class AnomalyChecker:
             "raw_score": score,
             "threshold": self.threshold,
             "pred_bad": int(score > self.threshold),
+            "threshold_validated": self.validated,
             "status": "checked",
         }
 

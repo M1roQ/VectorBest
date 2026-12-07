@@ -60,12 +60,15 @@ def save_png(path, image):
 
 
 class LabelDetector:
-    def __init__(self, device=None):
-        if not DETECTOR.is_file():
-            raise FileNotFoundError(DETECTOR)
+    def __init__(self, device=None, weights=None, conf=None, imgsz=None):
+        self.weights = Path(weights) if weights else DETECTOR
+        if not self.weights.is_file():
+            raise FileNotFoundError(self.weights)
 
         self.device = device
-        self.model = YOLO(str(DETECTOR))
+        self.conf = CONF if conf is None else conf
+        self.imgsz = 640 if imgsz is None else imgsz
+        self.model = YOLO(str(self.weights))
 
     def predict(self, image_path, output_dir):
         image_path = Path(image_path).resolve()
@@ -78,8 +81,8 @@ class LabelDetector:
 
         kwargs = {
             "source": str(image_path),
-            "conf": CONF,
-            "imgsz": 640,
+            "conf": self.conf,
+            "imgsz": self.imgsz,
             "save": False,
             "verbose": False,
         }
@@ -142,9 +145,9 @@ class LabelDetector:
 
         output = {
             "image": str(image_path),
-            "detector": str(DETECTOR),
-            "conf_threshold": CONF,
-            "imgsz": 640,
+            "detector": str(self.weights),
+            "conf_threshold": self.conf,
+            "imgsz": self.imgsz,
             "n_candidates": n_candidates,
             "n_review": n_review,
             "n_invalid_boxes": invalid_boxes,

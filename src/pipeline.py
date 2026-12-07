@@ -52,6 +52,11 @@ def build_verdict(output):
     anomaly = output.get("anomaly")
     if anomaly is None or anomaly.get("status") != "checked":
         reasons.append("anomaly_not_checked")
+    elif (
+        not anomaly.get("threshold_validated", True)
+        and anomaly.get("pred_bad") == 1
+    ):
+        reasons.append("anomaly_over_unvalidated_threshold")
     ocr = output.get("ocr")
     if ocr is None:
         reasons.append("ocr_not_run")
@@ -72,7 +77,11 @@ def build_verdict(output):
         elif barcode.get("warnings"):
             reasons.append("barcode_warnings")
 
-    if anomaly is not None and anomaly.get("pred_bad") == 1:
+    if (
+        anomaly is not None
+        and anomaly.get("pred_bad") == 1
+        and anomaly.get("threshold_validated", True)
+    ):
         verdict = "defect"
     elif reasons:
         verdict = "review"
@@ -82,15 +91,21 @@ def build_verdict(output):
 
 
 class CropPipeline:
-    def __init__(self, seed, device=None):
+    def __init__(self, seed, device=None, classifier_weights=None,
+                 padim_summary=None, padim_checkpoints=None):
         if seed not in (1, 2, 3):
             raise ValueError("Seed должен быть 1, 2 или 3")
-        if not CLASSIFIER.is_file():
-            raise FileNotFoundError(CLASSIFIER)
+        self.classifier_weights = (
+            Path(classifier_weights) if classifier_weights else CLASSIFIER
+        )
+        if not self.classifier_weights.is_file():
+            raise FileNotFoundError(self.classifier_weights)
 
         self.seed = seed
         self.device = device
-        self.classifier = YOLO(str(CLASSIFIER))
+        self.padim_summary = padim_summary
+        self.padim_checkpoints = padim_checkpoints
+        self.classifier = YOLO(str(self.classifier_weights))
         self.checkers = {}
 
     def predict(self, image_path):
@@ -130,7 +145,6 @@ class CropPipeline:
             output["status"] = "anomaly_not_checked"
             output["reason"] = {
                 "stop_12": "no_padim_model_in_current_experiments",
-                "tmb_35": "no_calibrated_threshold_in_current_summary",
             }.get(family, "unsupported_family")
             output["verdict"] = build_verdict(output)
             return output
@@ -140,6 +154,8 @@ class CropPipeline:
                 family=family,
                 seed=self.seed,
                 device=self.device,
+                summary=self.padim_summary,
+                checkpoints_dir=self.padim_checkpoints,
             )
 
         output["anomaly"] = self.checkers[family].predict(image_path)

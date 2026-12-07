@@ -11,13 +11,24 @@ else:
 
 
 class FramePipeline:
-    def __init__(self, seed, device=None):
+    def __init__(self, seed, device=None, detector_weights=None, conf=None, imgsz=None, 
+                 classifier_weights=None, padim_summary=None, padim_checkpoints=None):
         if seed not in (1, 2, 3):
             raise ValueError("Seed must be 1, 2 or 3")
 
         self.seed = seed
         self.device = device
-        self.detector = LabelDetector(device=device)
+        self.crop_kwargs = {
+            "classifier_weights": classifier_weights,
+            "padim_summary": padim_summary,
+            "padim_checkpoints": padim_checkpoints,
+        }
+        self.detector = LabelDetector(
+            device=device,
+            weights=detector_weights,
+            conf=conf,
+            imgsz=imgsz,
+        )
         self.crop_pipeline = None
 
     def predict(self, image_path, output_dir):
@@ -47,6 +58,7 @@ class FramePipeline:
                     self.crop_pipeline = CropPipeline(
                         seed=self.seed,
                         device=self.device,
+                        **self.crop_kwargs,
                     )
 
                 inspection = self.crop_pipeline.predict(
