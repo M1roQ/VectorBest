@@ -18,10 +18,7 @@ BARCODE_FAMILIES = {"stop_barcode"}
 
 
 PROJ = Path(__file__).resolve().parents[1]
-CLASSIFIER = (
-    PROJ / "runs/classify/runs/classify"
-    / "family_v1-2/weights/best.pt"
-)
+CLASSIFIER = PROJ / "models/family_classifier_v1-2.pt"
 
 
 def classification_image(path):

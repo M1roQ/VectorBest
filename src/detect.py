@@ -7,10 +7,7 @@ from ultralytics import YOLO
 
 
 PROJ = Path(__file__).resolve().parents[1]
-DETECTOR = (
-    PROJ / "runs/detect/yolo11n_labels_det_v2_run1"
-    / "weights/best.pt"
-)
+DETECTOR = PROJ / "models/label_detector_v2.pt"
 
 CONF = 0.5
 EDGE_PX = 3

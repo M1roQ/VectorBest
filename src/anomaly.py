@@ -12,7 +12,7 @@ from anomalib.models import Padim
 
 
 PROJ = Path(__file__).resolve().parents[1]
-SUMMARY = PROJ / "results/padim/summary_calibrated_corrected.csv"
+SUMMARY = PROJ / "models/padim/thresholds.csv"
 SUPPORTED = {"fsb_t25", "stop_barcode", "tmb_15", "tmb_35"}
 
 
@@ -55,10 +55,7 @@ class AnomalyChecker:
             self.checkpoint = Path(checkpoints_dir) / f"{family}_seed{seed}.ckpt"
         else:
             self.checkpoint = (
-                PROJ / "results/padim" / family
-                / f"anomalib_seed{seed}"
-                / "Padim" / family / "v0"
-                / "weights/lightning/model.ckpt"
+                PROJ / "models/padim" / f"{family}_seed{seed}.ckpt"
             )
         if not self.checkpoint.is_file():
             raise FileNotFoundError(self.checkpoint)
