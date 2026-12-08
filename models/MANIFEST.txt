@@ -8,10 +8,10 @@ EF3A99DF53BDAB73  176678963  padim\fsb_t25_seed2.ckpt
 36241C799E7F0850  176679027  padim\stop_barcode_seed1.ckpt
 FBB26FA7C4F80800  176679027  padim\stop_barcode_seed2.ckpt
 1EFCAC57663224DD  176679027  padim\stop_barcode_seed3.ckpt
-B1D934A4E5DAA5E9  913  padim\thresholds.csv
-4EA029FAC59D36C9  176678963  padim\tmb_15_seed1.ckpt
-EEB999175FAA467E  176678963  padim\tmb_15_seed2.ckpt
-F7A9D1FCDD1CC596  176678963  padim\tmb_15_seed3.ckpt
+1B1A7FDB15B880AE  864  padim\thresholds.csv
+FE7C52E552C36763  176678963  padim\tmb_15_seed1.ckpt
+0942403AC4A0CFC1  176678963  padim\tmb_15_seed2.ckpt
+EF276EE6D0363175  176678963  padim\tmb_15_seed3.ckpt
 2BB76DDB20A4D0BF  176678963  padim\tmb_35_seed1.ckpt
 2717CFCD828086A7  176678963  padim\tmb_35_seed2.ckpt
 E67C6CD79FB9BB9D  176678963  padim\tmb_35_seed3.ckpt
